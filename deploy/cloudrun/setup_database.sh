@@ -4,6 +4,11 @@
 # Paste the Neon connection string when asked (it is not shown on screen or saved to history).
 set -euo pipefail
 
+if [ -f neon.env ]; then
+  URL=$(grep '^DATABASE_URL=' neon.env | cut -d= -f2-)
+  URL=${URL//sslrootcert=system/sslrootcert=%2Fetc%2Fssl%2Fcerts%2Fca-certificates.crt}
+  echo "Using the connection saved in neon.env"
+else
 read -rsp "Paste the Neon connection string, then press Enter: " RAW; echo
 [ -n "$RAW" ] || { echo "Nothing pasted."; exit 1; }
 
@@ -18,10 +23,14 @@ if p.scheme not in ("postgres", "postgresql", "postgresql+psycopg") or not p.hos
 q = dict(parse_qsl(p.query))
 q.pop("channel_binding", None)
 q["sslmode"] = "verify-full"
-q["sslrootcert"] = "system"
+q["sslrootcert"] = "/etc/ssl/certs/ca-certificates.crt"
 print(urlunsplit(("postgresql+psycopg", p.netloc, p.path, urlencode(q), "")))
 PY
 )
+fi
+
+umask 077
+printf 'DATABASE_URL=%s\n' "$URL" > neon.env
 
 echo "== Installing the migration tools"
 python3 -m venv /tmp/anhydra-mig >/dev/null
@@ -30,7 +39,5 @@ python3 -m venv /tmp/anhydra-mig >/dev/null
 echo "== Creating the tables"
 DATABASE_URL="$URL" PYTHONPATH=. /tmp/anhydra-mig/bin/alembic upgrade head
 
-umask 077
-printf 'DATABASE_URL=%s\n' "$URL" > neon.env
 echo "Database ready. Saved the setting to neon.env (private, not uploaded to GitHub)."
 echo "Next: bash deploy/cloudrun/deploy.sh"
