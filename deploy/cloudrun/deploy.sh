@@ -43,10 +43,16 @@ echo "== Turning on the Google Cloud services (one time)"
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com \
   artifactregistry.googleapis.com firebasehosting.googleapis.com --project "$PROJECT"
 
+# New projects: the default compute service account builds the image and needs Cloud Run Builder.
+PNUM=$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')
+gcloud projects add-iam-policy-binding "$PROJECT" --condition=None --quiet \
+  --member="serviceAccount:${PNUM}-compute@developer.gserviceaccount.com" \
+  --role=roles/run.builder >/dev/null
+
 echo "== Building and deploying the scoring API (about 10 minutes the first time)"
 cp deploy/cloudrun/Dockerfile Dockerfile
 cp deploy/cloudrun/gcloudignore .gcloudignore
-gcloud run deploy "$SERVICE" --source . --project "$PROJECT" --region "$REGION" \
+gcloud run deploy "$SERVICE" --source . --quiet --project "$PROJECT" --region "$REGION" \
   --allow-unauthenticated --memory 2Gi --cpu 1 --min-instances 0 --max-instances 2 \
   --concurrency 4 --timeout 60 --env-vars-file "$ENVFILE"
 rm -f Dockerfile .gcloudignore
