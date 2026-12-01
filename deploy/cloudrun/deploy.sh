@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Deploy AnHydra to Google Cloud Run (scoring API) and Firebase Hosting (the site).
-# Run from the repo root in Google Cloud Shell, after unpacking anhydra-move.tar.gz there:
-#   tar xzf ~/anhydra-move.tar.gz && bash deploy/cloudrun/deploy.sh
+# Run from the repo root in Google Cloud Shell, after fetch_from_vultr.sh has copied the files:
+#   bash deploy/cloudrun/fetch_from_vultr.sh && bash deploy/cloudrun/deploy.sh
 set -euo pipefail
 
 REGION=us-east1
@@ -10,7 +10,7 @@ PROJECT=$(gcloud config get-value project 2>/dev/null)
 [ -n "$PROJECT" ] || { echo "Run: gcloud config set project YOUR_PROJECT_ID"; exit 1; }
 
 for f in data/models.joblib server-freeze.txt server.env site/index.html; do
-  [ -f "$f" ] || { echo "Missing $f. Unpack anhydra-move.tar.gz in the repo root first."; exit 1; }
+  [ -f "$f" ] || { echo "Missing $f. Run: bash deploy/cloudrun/fetch_from_vultr.sh"; exit 1; }
 done
 KEY=$(grep -E '^GEMINI_API_KEY=' server.env | head -1 | cut -d= -f2- | tr -d "\"' ")
 [ -n "$KEY" ] || echo "Note: no GEMINI_API_KEY in server.env; scores will work, explanations will not."
@@ -34,6 +34,7 @@ curl -fsS --max-time 90 "$URL/health" && echo
 
 echo "== Publishing the site to Firebase Hosting"
 command -v firebase >/dev/null || npm install -g firebase-tools >/dev/null
+firebase projects:list >/dev/null 2>&1 || firebase login --no-localhost
 firebase projects:addfirebase "$PROJECT" >/dev/null 2>&1 || true
 cp deploy/cloudrun/firebase.json firebase.json
 firebase deploy --only hosting --project "$PROJECT" --non-interactive
