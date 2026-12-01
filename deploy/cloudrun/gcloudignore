@@ -10,6 +10,8 @@ scripts/
 migrations/
 deploy/
 server.env
+neon.env
+server-freeze.txt.bak
 *.md
 !README.md
 data/*.csv
