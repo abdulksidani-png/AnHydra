@@ -1,0 +1,13 @@
+{
+  "hosting": {
+    "public": "site",
+    "ignore": ["firebase.json", "**/.*"],
+    "rewrites": [
+      { "source": "/score", "run": { "serviceId": "anhydra-api", "region": "us-east1" } },
+      { "source": "/health", "run": { "serviceId": "anhydra-api", "region": "us-east1" } },
+      { "source": "/ready", "run": { "serviceId": "anhydra-api", "region": "us-east1" } },
+      { "source": "/me", "run": { "serviceId": "anhydra-api", "region": "us-east1" } },
+      { "source": "**", "destination": "/index.html" }
+    ]
+  }
+}

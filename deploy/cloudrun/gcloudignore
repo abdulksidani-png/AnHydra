@@ -1,0 +1,23 @@
+# Upload list for `gcloud run deploy --source` (copied to .gcloudignore by deploy.sh).
+# Written out in full so .gitignore's rule against data/*.joblib does not drop the model.
+.git
+.gitignore
+frontend/
+site/
+docs/
+tests/
+scripts/
+migrations/
+deploy/
+server.env
+*.md
+!README.md
+data/*.csv
+!data/families.csv
+data/*.npz
+data/*.npy
+data/*.fasta
+data/*.clstr
+data/*.png
+__pycache__/
+.venv/
