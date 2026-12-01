@@ -6,12 +6,16 @@ FROM python:3.12-slim
 ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 HF_HOME=/opt/hf
 WORKDIR /srv/app
 
+COPY server-freeze.txt /tmp/server-freeze.txt
+
 # CPU-only PyTorch keeps the image small; Cloud Run has no GPU on the free tier.
-RUN pip install --index-url https://download.pytorch.org/whl/cpu torch
+# Same torch version as the server when that wheel exists, so embeddings match.
+RUN TV=$(grep -iE '^torch==' /tmp/server-freeze.txt | cut -d= -f3 | cut -d+ -f1); \
+    pip install --index-url https://download.pytorch.org/whl/cpu "torch==${TV}" \
+    || pip install --index-url https://download.pytorch.org/whl/cpu torch
 
 # Same package versions as the Vultr server, so the saved scikit-learn models load cleanly.
 # GPU-only packages, torch itself and the editable install line are skipped.
-COPY server-freeze.txt /tmp/server-freeze.txt
 RUN grep -viE '^(torch|torchvision|torchaudio|triton|nvidia-|-e |tardiscreen)' /tmp/server-freeze.txt \
         | grep -v ' @ ' > /tmp/reqs.txt \
     && pip install -r /tmp/reqs.txt
